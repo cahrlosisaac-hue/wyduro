@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NexaMenus — Menus digitais para restaurantes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #12110F;
+    --surface: #1C1A17;
+    --surface-raised: #242019;
+    --parchment: #F3EDE1;
+    --muted: #A8A196;
+    --gold: #C9A15A;
+    --sage: #7A8B5E;
+    --danger: #B5442E;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--ink);
+    color: var(--parchment);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+  }
+
+  .font-display { font-family: 'Cormorant Garamond', serif; }
+  .font-label { font-family: 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: 0.08em; }
+
+  a { color: inherit; }
+
+  /* assinatura visual: topo em comanda de restaurante perfurada */
+  .ticket-edge {
+    position: relative;
+    border-top: 1px dashed rgba(201, 161, 90, 0.35);
+  }
+  .ticket-edge::before, .ticket-edge::after {
+    content: "";
+    position: absolute;
+    top: -6px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--ink);
+    border: 1px solid rgba(201, 161, 90, 0.25);
+  }
+  .ticket-edge::before { left: -6px; }
+  .ticket-edge::after { right: -6px; }
+
+  input:focus-visible, button:focus-visible, a:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Ecrãs de autenticação ---------- */
+  .auth-screen {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 64px 24px;
+  }
+  .auth-brand { text-align: center; margin-bottom: 40px; }
+  .auth-brand .eyebrow { font-size: 13px; color: var(--gold); }
+  .auth-brand .tagline { font-size: 24px; margin-top: 4px; color: rgba(243,237,225,0.9); }
+  .auth-card {
+    width: 100%;
+    max-width: 360px;
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 32px 28px 28px;
+  }
+  .auth-card h1 { font-size: 30px; margin: 0 0 4px; }
+  .auth-card .subtitle { font-size: 14px; color: var(--muted); margin: 0 0 24px; }
+  .field { margin-bottom: 16px; }
+  .field-row { display: flex; align-items: center; justify-content: space-between; }
+  label { font-size: 12px; color: var(--muted); }
+  input {
+    width: 100%;
+    margin-top: 4px;
+    background: var(--ink);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px;
+    padding: 10px 12px;
+    color: var(--parchment);
+    font-size: 14px;
+  }
+  .btn-primary {
+    width: 100%;
+    background: var(--gold);
+    color: var(--ink);
+    border: none;
+    border-radius: 6px;
+    padding: 11px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn-primary:hover { opacity: 0.9; }
+  .link-gold { color: var(--gold); text-decoration: none; font-size: 13px; }
+  .link-gold:hover { text-decoration: underline; }
+  .foot-note { text-align: center; font-size: 14px; color: var(--muted); margin-top: 24px; }
+  .error-text { color: var(--danger); font-size: 13px; margin: 8px 0 0; }
+  .success-text { color: var(--sage); font-size: 14px; }
+
+  /* ---------- Dashboard ---------- */
+  .app-shell { display: flex; }
+  .sidebar {
+    width: 240px;
+    flex-shrink: 0;
+    min-height: 100vh;
+    background: var(--surface);
+    border-right: 1px solid rgba(255,255,255,0.1);
+    display: flex;
+    flex-direction: column;
+  }
+  .sidebar-brand {
+    padding: 24px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    font-size: 24px;
+  }
+  .sidebar-nav { flex: 1; padding: 16px 12px; }
+  .nav-link {
+    display: block;
+    padding: 9px 12px;
+    border-radius: 6px;
+    font-size: 14px;
+    color: var(--muted);
+    text-decoration: none;
+    margin-bottom: 4px;
+    cursor: pointer;
+  }
+  .nav-link:hover { background: rgba(255,255,255,0.05); color: var(--parchment); }
+  .nav-link.active { background: rgba(201,161,90,0.15); color: var(--gold); }
+  .sidebar-foot { padding: 16px 12px; border-top: 1px solid rgba(255,255,255,0.1); }
+  .btn-signout {
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    padding: 9px 12px;
+    border-radius: 6px;
+    font-size: 14px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .btn-signout:hover { color: var(--danger); background: rgba(255,255,255,0.05); }
+
+  .main { flex: 1; padding: 32px 40px; }
+  .main-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+  }
+  .main-head h1 { font-size: 32px; margin: 0; }
+  .main-head p { color: var(--muted); font-size: 14px; margin: 4px 0 0; }
+  .btn-create {
+    background: var(--gold);
+    color: var(--ink);
+    border: none;
+    padding: 11px 20px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-create:hover { opacity: 0.9; }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  @media (max-width: 800px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+  .stat-card { background: var(--surface); border-radius: 10px; padding: 20px 20px 24px; }
+  .stat-card .label { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+  .stat-card .value { font-size: 30px; margin: 0; }
+
+  .empty-state {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 32px 24px;
+    margin-top: 24px;
+    text-align: center;
+  }
+  .empty-state h2 { font-size: 22px; margin: 0 0 8px; }
+  .empty-state p { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+
+  .placeholder-page {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 40px 24px;
+    text-align: center;
+    color: var(--muted);
+  }
+
+  [data-view] { display: none; }
+  [data-view].visible { display: block; }
+  .app-shell[data-view].visible { display: flex; }
+
+  @media (max-width: 700px) {
+    .app-shell { flex-direction: column; }
+    .sidebar { width: 100%; min-height: auto; flex-direction: row; overflow-x: auto; }
+    .sidebar-brand { padding: 16px; border-bottom: none; border-right: 1px solid rgba(255,255,255,0.1); }
+    .sidebar-nav { display: flex; padding: 8px; }
+    .sidebar-foot { border-top: none; border-left: 1px solid rgba(255,255,255,0.1); }
+    .main { padding: 24px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN ===== -->
+<section id="view-login" data-view class="auth-screen">
+  <div class="auth-brand">
+    <div class="eyebrow font-label">NexaMenus</div>
+    <div class="tagline font-display">O menu do seu restaurante, à mesa e no telemóvel</div>
+  </div>
+  <div class="auth-card ticket-edge">
+    <h1 class="font-display">Entrar</h1>
+    <p class="subtitle">Aceda ao painel do seu restaurante.</p>
+    <form id="form-login">
+      <div class="field">
+        <label class="font-label">E-mail</label>
+        <input type="email" id="login-email" required placeholder="oseurestaurante@email.com" />
+      </div>
+      <div class="field">
+        <div class="field-row">
+          <label class="font-label">Senha</label>
+          <a class="link-gold" onclick="mostrarEcra('recuperar')">Esqueceu-se?</a>
+        </div>
+        <input type="password" id="login-senha" required placeholder="••••••••" />
+      </div>
+      <p class="error-text" id="login-erro"></p>
+      <button type="submit" class="btn-primary font-label">Entrar</button>
+    </form>
+    <p class="foot-note">Ainda não tem conta? <a class="link-gold" onclick="mostrarEcra('registo')">Criar conta</a></p>
+  </div>
+</section>
+
+<!-- ===== REGISTO ===== -->
+<section id="view-registo" data-view class="auth-screen">
+  <div class="auth-brand">
+    <div class="eyebrow font-label">NexaMenus</div>
+    <div class="tagline font-display">O menu do seu restaurante, à mesa e no telemóvel</div>
+  </div>
+  <div class="auth-card ticket-edge">
+    <h1 class="font-display">Criar conta</h1>
+    <p class="subtitle">Comece a publicar o menu do seu restaurante hoje.</p>
+    <form id="form-registo">
+      <div class="field">
+        <label class="font-label">Nome do restaurante</label>
+        <input type="text" id="reg-nome" required placeholder="Pizzaria do Bairro" />
+      </div>
+      <div class="field">
+        <label class="font-label">E-mail</label>
+        <input type="email" id="reg-email" required placeholder="oseurestaurante@email.com" />
+      </div>
+      <div class="field">
+        <label class="font-label">Senha</label>
+        <input type="password" id="reg-senha" required minlength="6" placeholder="Mínimo 6 caracteres" />
+      </div>
+      <p class="error-text" id="reg-erro"></p>
+      <button type="submit" class="btn-primary font-label">Criar conta</button>
+    </form>
+    <p class="foot-note">Já tem conta? <a class="link-gold" onclick="mostrarEcra('login')">Entrar</a></p>
+  </div>
+</section>
+
+<!-- ===== RECUPERAR SENHA ===== -->
+<section id="view-recuperar" data-view class="auth-screen">
+  <div class="auth-brand">
+    <div class="eyebrow font-label">NexaMenus</div>
+    <div class="tagline font-display">O menu do seu restaurante, à mesa e no telemóvel</div>
+  </div>
+  <div class="auth-card ticket-edge">
+    <h1 class="font-display">Recuperar senha</h1>
+    <p class="subtitle">Introduza o seu e-mail para redefinir a senha.</p>
+    <form id="form-recuperar">
+      <div class="field">
+        <label class="font-label">E-mail</label>
+        <input type="email" id="rec-email" required placeholder="oseurestaurante@email.com" />
+      </div>
+      <div class="field">
+        <label class="font-label">Nova senha</label>
+        <input type="password" id="rec-nova-senha" required minlength="6" placeholder="Mínimo 6 caracteres" />
+      </div>
+      <p class="error-text" id="rec-erro"></p>
+      <p class="success-text" id="rec-sucesso" style="display:none;">Senha redefinida. Pode entrar agora.</p>
+      <button type="submit" class="btn-primary font-label">Redefinir senha</button>
+    </form>
+    <p class="foot-note"><a class="link-gold" onclick="mostrarEcra('login')">Voltar ao login</a></p>
+  </div>
+</section>
+
+<!-- ===== DASHBOARD ===== -->
+<div id="view-dashboard" data-view class="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-brand font-display">NexaMenus</div>
+    <nav class="sidebar-nav">
+      <a class="nav-link active font-label" data-nav="dashboard" onclick="mostrarPagina('dashboard')">Dashboard</a>
+      <a class="nav-link font-label" data-nav="menus" onclick="mostrarPagina('menus')">Meus menus</a>
+      <a class="nav-link font-label" data-nav="criar" onclick="mostrarPagina('criar')">Criar menu</a>
+      <a class="nav-link font-label" data-nav="assinatura" onclick="mostrarPagina('assinatura')">Assinatura</a>
+      <a class="nav-link font-label" data-nav="config" onclick="mostrarPagina('config')">Configurações</a>
+      <a class="nav-link font-label" data-nav="suporte" onclick="mostrarPagina('suporte')">Suporte</a>
+    </nav>
+    <div class="sidebar-foot">
+      <button class="btn-signout font-label" onclick="terminarSessao()">Terminar sessão</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- página: dashboard -->
+    <div id="pagina-dashboard">
+      <div class="main-head">
+        <div>
+          <h1 class="font-display" id="dash-saudacao">Olá</h1>
+          <p>Aqui está o resumo dos seus menus.</p>
+        </div>
+        <button class="btn-create font-label" onclick="mostrarPagina('criar')">Criar novo menu</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card ticket-edge">
+          <p class="label font-label">Total de menus</p>
+          <p class="value font-display" id="stat-total">0</p>
+        </div>
+        <div class="stat-card ticket-edge">
+          <p class="label font-label">Menus publicados</p>
+          <p class="value font-display" id="stat-publicados">0</p>
+        </div>
+        <div class="stat-card ticket-edge">
+          <p class="label font-label">Plano atual</p>
+          <p class="value font-display">Básico</p>
+        </div>
+        <div class="stat-card ticket-edge">
+          <p class="label font-label">Renovação</p>
+          <p class="value font-display">—</p>
+        </div>
+      </div>
+
+      <div class="empty-state ticket-edge" id="dash-vazio">
+        <h2 class="font-display">Ainda não criou nenhum menu</h2>
+        <p>Crie o primeiro menu do seu restaurante e publique-o em minutos.</p>
+        <button class="btn-create font-label" onclick="mostrarPagina('criar')">Criar o meu primeiro menu</button>
+      </div>
+    </div>
+
+    <!-- páginas ainda por construir (Fase 2) -->
+    <div id="pagina-menus" style="display:none;">
+      <div class="placeholder-page ticket-edge">
+        <p class="font-display" style="font-size:22px;">Meus menus — Fase 2</p>
+        <p>O editor de menus (categorias e produtos) ainda vai ser construído.</p>
+      </div>
+    </div>
+    <div id="pagina-criar" style="display:none;">
+      <div class="placeholder-page ticket-edge">
+        <p class="font-display" style="font-size:22px;">Criar menu — Fase 2</p>
+        <p>O formulário de criação de menu ainda vai ser construído.</p>
+      </div>
+    </div>
+    <div id="pagina-assinatura" style="display:none;">
+      <div class="placeholder-page ticket-edge">
+        <p class="font-display" style="font-size:22px;">Assinatura — Fase 6</p>
+        <p>A gestão de planos ainda vai ser construída.</p>
+      </div>
+    </div>
+    <div id="pagina-config" style="display:none;">
+      <div class="placeholder-page ticket-edge">
+        <p class="font-display" style="font-size:22px;">Configurações — por construir</p>
+      </div>
+    </div>
+    <div id="pagina-suporte" style="display:none;">
+      <div class="placeholder-page ticket-edge">
+        <p class="font-display" style="font-size:22px;">Suporte — por construir</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  // ---------- Armazenamento local (substitui o Supabase) ----------
+  // Aviso: os dados ficam guardados apenas neste navegador. Não há
+  // sincronização entre dispositivos nem separação real de contas.
+  const DB_KEY = 'nexamenus_restaurantes';
+  const SESSAO_KEY = 'nexamenus_sessao';
+
+  function lerRestaurantes() {
+    return JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+  }
+  function gravarRestaurantes(lista) {
+    localStorage.setItem(DB_KEY, JSON.stringify(lista));
+  }
+  function sessaoAtual() {
+    return localStorage.getItem(SESSAO_KEY);
+  }
+
+  // ---------- Navegação entre ecrãs de autenticação ----------
+  function mostrarEcra(nome) {
+    document.querySelectorAll('[data-view]').forEach(el => el.classList.remove('visible'));
+    document.getElementById('view-' + nome).classList.add('visible');
+  }
+
+  // ---------- Registo ----------
+  document.getElementById('form-registo').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const nome = document.getElementById('reg-nome').value.trim();
+    const email = document.getElementById('reg-email').value.trim().toLowerCase();
+    const senha = document.getElementById('reg-senha').value;
+    const erroEl = document.getElementById('reg-erro');
+    erroEl.textContent = '';
+
+    const restaurantes = lerRestaurantes();
+    if (restaurantes.some(r => r.email === email)) {
+      erroEl.textContent = 'Já existe uma conta com este e-mail.';
+      return;
+    }
+
+    restaurantes.push({
+      nome, email, senha,
+      plano: 'basico',
+      dataExpiracao: null,
+      menus: []
+    });
+    gravarRestaurantes(restaurantes);
+    localStorage.setItem(SESSAO_KEY, email);
+    entrarNoDashboard();
+  });
+
+  // ---------- Login ----------
+  document.getElementById('form-login').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const email = document.getElementById('login-email').value.trim().toLowerCase();
+    const senha = document.getElementById('login-senha').value;
+    const erroEl = document.getElementById('login-erro');
+    erroEl.textContent = '';
+
+    const restaurante = lerRestaurantes().find(r => r.email === email && r.senha === senha);
+    if (!restaurante) {
+      erroEl.textContent = 'E-mail ou senha incorretos.';
+      return;
+    }
+
+    localStorage.setItem(SESSAO_KEY, email);
+    entrarNoDashboard();
+  });
+
+  // ---------- Recuperar senha ----------
+  document.getElementById('form-recuperar').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const email = document.getElementById('rec-email').value.trim().toLowerCase();
+    const novaSenha = document.getElementById('rec-nova-senha').value;
+    const erroEl = document.getElementById('rec-erro');
+    const sucessoEl = document.getElementById('rec-sucesso');
+    erroEl.textContent = '';
+    sucessoEl.style.display = 'none';
+
+    const restaurantes = lerRestaurantes();
+    const restaurante = restaurantes.find(r => r.email === email);
+    if (!restaurante) {
+      erroEl.textContent = 'Não encontrámos nenhuma conta com este e-mail.';
+      return;
+    }
+
+    restaurante.senha = novaSenha;
+    gravarRestaurantes(restaurantes);
+    sucessoEl.style.display = 'block';
+    e.target.reset();
+  });
+
+  // ---------- Sessão / Dashboard ----------
+  function entrarNoDashboard() {
+    const email = sessaoAtual();
+    const restaurante = lerRestaurantes().find(r => r.email === email);
+    if (!restaurante) { mostrarEcra('login'); return; }
+
+    document.getElementById('dash-saudacao').textContent = 'Olá, ' + restaurante.nome;
+    document.getElementById('stat-total').textContent = restaurante.menus.length;
+    document.getElementById('stat-publicados').textContent =
+      restaurante.menus.filter(m => m.status === 'publicado').length;
+    document.getElementById('dash-vazio').style.display =
+      restaurante.menus.length === 0 ? 'block' : 'none';
+
+    mostrarEcra('dashboard');
+  }
+
+  function terminarSessao() {
+    localStorage.removeItem(SESSAO_KEY);
+    mostrarEcra('login');
+  }
+
+  function mostrarPagina(nome) {
+    ['dashboard', 'menus', 'criar', 'assinatura', 'config', 'suporte'].forEach(p => {
+      document.getElementById('pagina-' + p).style.display = p === nome ? 'block' : 'none';
+    });
+    document.querySelectorAll('.nav-link').forEach(el => {
+      el.classList.toggle('active', el.dataset.nav === nome);
+    });
+  }
+
+  // ---------- Arranque ----------
+  if (sessaoAtual()) {
+    entrarNoDashboard();
+  } else {
+    mostrarEcra('login');
+  }
+</script>
+
+</body>
+</html>
